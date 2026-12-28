@@ -14,7 +14,18 @@ import android.widget.TextView
 import androidx.appcompat.widget.Toolbar
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -50,7 +61,11 @@ internal fun RecallHeader(data: ReviewInfo, back: () -> Unit, edit: () -> Unit) 
             Row(Modifier.fillMaxWidth().heightIn(min = 53.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(Mark.Back, "Back", action = back)
                 Type(data.deck, if (wide) 14 else 12, Dim, Modifier.weight(1f).padding(end = 6.dp), lines = 2)
-                listOf(Triple(data.fresh.toString(), Fresh, "new"), Triple(data.learn.toString(), Learn, "learn"), Triple(data.due, Due, "due")).forEach { (n, color, label) ->
+                listOf(
+                    Triple(data.fresh.toString(), Fresh, "new"),
+                    Triple(data.learn.toString(), Learn, "learn"),
+                    Triple(data.due, Due, "due"),
+                ).forEach { (n, color, label) ->
                     Row(
                         Modifier.padding(horizontal = if (wide) 6.dp else 3.dp).semantics(mergeDescendants = true) {
                             contentDescription = "$n $label"

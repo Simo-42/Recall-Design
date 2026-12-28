@@ -1,0 +1,47 @@
+name: Recall formatting and screenshot review
+on:
+  push:
+    branches: ['recall/maintenance']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      - name: Produce a reviewable diff with the project's pinned formatter
+        run: |
+          set -euo pipefail
+          ./gradlew :AnkiDroid:ktlintMainSourceSetFormat :AnkiDroid:ktlintTestSourceSetFormat --console=plain --max-workers=3 > /tmp/format.log || tail -60 /tmp/format.log
+          git diff --stat
+          echo BEGIN_FORMAT_PATCH
+          git diff --no-color -- AnkiDroid/src/{main,test}/java/com/ichi2/anki/ | gzip -n | base64 -w 1024
+          echo END_FORMAT_PATCH
+          ./gradlew :AnkiDroid:ktlintMainSourceSetCheck :AnkiDroid:ktlintTestSourceSetCheck --console=plain --max-workers=3
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Review the synthetic Roborazzi PNGs from the verified ARM64 build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 52392250496 --name Recall-Fold-screens --repo Simo-42/Recall-Design -D fixtures
+          find fixtures -type f -name '*.png' -size -150k | sort | while read -r png; do
+            echo "BEGIN_PREVIEW $(basename "$png")"
+            base64 -w 1024 "$png"
+            echo END_PREVIEW
+          done
