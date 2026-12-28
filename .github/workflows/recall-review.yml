@@ -1,0 +1,60 @@
+name: Recall Android smoke test and Fold previews
+on:
+  push:
+    branches: ['recall/maintenance']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      - name: Build Recall debug on x86_64
+        run: ./gradlew :AnkiDroid:assemblePlayDebug -PabiFilter=x86_64 -Precall --max-workers=3 --console=plain
+      - name: Allow this CI runner to use its hardware accelerator
+        run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 tools/recall_smoke.py
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: Recall-first-launch
+          path: smoke/*.png
+          retention-days: 7
+          if-no-files-found: warn
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - name: Review the synthetic Roborazzi PNGs from the matching ARM64 build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in {1..35}; do
+            if gh run download 52396312571 --name Recall-Fold-screens --repo Simo-42/Recall-Design -D fixtures; then break; fi
+            sleep 30
+          done
+          find fixtures -type f -name '*.png' -size -150k | sort | while read -r png; do
+            echo "BEGIN_PREVIEW $(basename "$png")"
+            base64 -w 1024 "$png"
+            echo END_PREVIEW
+          done
