@@ -1,0 +1,59 @@
+name: Recall Design APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+permissions:
+  contents: read
+concurrency:
+  group: recall-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    if: github.repository == 'Simo-42/Recall-Design'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MINIFY_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        with:
+          cache-provider: basic
+      - name: Assemble arm64 with a temporary local signing key
+        env:
+          KEYSTOREPATH: ${{ runner.temp }}/recall.p12
+          KEYALIAS: recall
+        run: |
+          set -euo pipefail
+          export KEYSTOREPWD="$(openssl rand -hex 24)"
+          export KEYPWD="$KEYSTOREPWD"
+          keytool -genkeypair -storetype PKCS12 -keystore "$KEYSTOREPATH" -storepass:env KEYSTOREPWD -alias "$KEYALIAS" -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Recall Design Preview"
+          ./gradlew :AnkiDroid:assembleFullRelease -PabiFilter=arm64-v8a -PcustomSuffix=recall -PcustomName="Recall Design" --console=plain --max-workers=3
+      - name: Check signature, identity and architecture
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          apk="$(find AnkiDroid/build/outputs/apk/full/release -name '*.apk' -print -quit)"
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$tools/apksigner" verify --print-certs "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/metadata.txt"
+          grep -F "package: name='com.ichi2.anki.recall'" "$RUNNER_TEMP/metadata.txt"
+          grep -F "native-code: 'arm64-v8a'" "$RUNNER_TEMP/metadata.txt"
+          cp "$apk" dist/Recall-Design-arm64.apk
+          cd dist
+          sha256sum *.apk | tee SHA256SUMS
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: Recall-Design-arm64
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
