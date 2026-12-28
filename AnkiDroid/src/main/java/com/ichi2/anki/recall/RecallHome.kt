@@ -6,7 +6,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -14,8 +30,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,7 +65,10 @@ internal data class LedgerDeck(
 internal fun DisplayDeckNode.ledgerDeck() =
     LedgerDeck(did, lastDeckNameComponent, depth, canCollapse, collapsed, newCount, lrnCount, revCount)
 
-internal enum class Destination(val label: String, val mark: Mark) {
+internal enum class Destination(
+    val label: String,
+    val mark: Mark,
+) {
     Decks("Decks", Mark.Decks),
     Add("Add", Mark.Add),
     Browse("Browse", Mark.Browse),
@@ -77,10 +100,12 @@ internal fun RecallHome(
     var query by rememberSaveable { mutableStateOf(initialSearch) }
     val list = rememberLazyListState()
     val focus = LocalFocusManager.current
+
     fun search(value: String) {
         query = value
         actions.search(value)
     }
+
     fun go(dest: Destination) {
         drawer = false
         focus.clearFocus()
@@ -129,10 +154,11 @@ internal fun RecallHome(
                 LazyColumn(
                     state = list,
                     modifier = Modifier.widthIn(max = 784.dp).fillMaxHeight().fillMaxWidth(),
-                    contentPadding = PaddingValues(
-                        horizontal = gutter,
-                        vertical = if (spread && !compact) 32.dp else 18.dp,
-                    ),
+                    contentPadding =
+                        PaddingValues(
+                            horizontal = gutter,
+                            vertical = if (spread && !compact) 32.dp else 18.dp,
+                        ),
                 ) {
                     if (decks.isEmpty()) {
                         item {
@@ -151,8 +177,8 @@ internal fun RecallHome(
                     }
                     if (history != null && query.isEmpty()) {
                         item(key = "practice") {
-                            Spacer(Modifier.height(if (compact) 25.dp else 38.dp))
-                            Practice(history)
+                            Spacer(Modifier.height(if (compact) 18.dp else 38.dp))
+                            Practice(history, compact = spread && compact)
                         }
                     }
                 }
@@ -166,7 +192,12 @@ internal fun RecallHome(
 }
 
 @Composable
-internal fun IconAction(mark: Mark, name: String, angle: Float = 0f, action: () -> Unit) {
+internal fun IconAction(
+    mark: Mark,
+    name: String,
+    angle: Float = 0f,
+    action: () -> Unit,
+) {
     Box(
         Modifier.size(48.dp).semantics { contentDescription = name }.clickable(role = Role.Button, onClick = action),
         contentAlignment = Alignment.Center,
@@ -192,7 +223,10 @@ private fun Sidebar(
     BoxWithConstraints(modifier.fillMaxHeight()) {
         val height = maxHeight
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = height)
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = height)
                 .padding(horizontal = 14.dp, vertical = gap),
         ) {
             Box(Modifier.padding(start = 5.dp, bottom = gap)) { Wordmark() }
@@ -214,8 +248,12 @@ private fun Sidebar(
             BasicTextField(
                 value = query,
                 onValueChange = search,
-                modifier = Modifier.fillMaxWidth().background(Panel, corner).border(1.dp, Line, corner)
-                    .semantics { contentDescription = "Search decks" },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Panel, corner)
+                        .border(1.dp, Line, corner)
+                        .semantics { contentDescription = "Search decks" },
                 singleLine = true,
                 textStyle = TextStyle(color = Ink, fontSize = 13.sp),
                 cursorBrush = SolidColor(Ink),
@@ -242,15 +280,20 @@ private fun Sidebar(
                     Spacer(Modifier.height(gap))
                 }
                 val active = dest == Destination.Decks
-                val color = when (dest) {
-                    Destination.Decks -> Ink
-                    Destination.New, Destination.Import, Destination.Classic -> Faint
-                    else -> Dim
-                }
+                val color =
+                    when (dest) {
+                        Destination.Decks -> Ink
+                        Destination.New, Destination.Import, Destination.Classic -> Faint
+                        else -> Dim
+                    }
                 Row(
-                    Modifier.fillMaxWidth().clip(corner).background(if (active) Ink.copy(alpha = .035f) else Paper)
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(corner)
+                        .background(if (active) Ink.copy(alpha = .035f) else Paper)
                         .clickable(role = Role.Button) { go(dest) }
-                        .heightIn(min = if (compact) 40.dp else 44.dp).padding(horizontal = 10.dp),
+                        .heightIn(min = if (compact) 40.dp else 44.dp)
+                        .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(11.dp),
                 ) {
@@ -264,11 +307,18 @@ private fun Sidebar(
 }
 
 @Composable
-private fun DeckRow(deck: LedgerDeck, actions: LedgerActions, dense: Boolean) {
+private fun DeckRow(
+    deck: LedgerDeck,
+    actions: LedgerActions,
+    dense: Boolean,
+) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
             .combinedClickable(onClick = { actions.study(deck.id) }, onLongClick = { actions.options(deck.id) })
-            .heightIn(min = if (dense) 33.dp else 48.dp).padding(start = (deck.depth.coerceIn(0, 3) * 16).dp),
+            .heightIn(min = if (dense) 33.dp else 48.dp)
+            .padding(start = (deck.depth.coerceIn(0, 3) * 16).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (deck.expandable) {
@@ -288,7 +338,10 @@ private fun DeckRow(deck: LedgerDeck, actions: LedgerActions, dense: Boolean) {
 }
 
 @Composable
-private fun SingleDeck(d: LedgerDeck, actions: LedgerActions) {
+private fun SingleDeck(
+    d: LedgerDeck,
+    actions: LedgerActions,
+) {
     Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (d.expandable) {
@@ -301,14 +354,34 @@ private fun SingleDeck(d: LedgerDeck, actions: LedgerActions) {
         }
         val shape = RoundedCornerShape(16.dp)
         BoxWithConstraints(
-            Modifier.fillMaxWidth().clip(shape).background(Panel).border(1.dp, Line, shape)
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(Panel)
+                .border(1.dp, Line, shape)
                 .combinedClickable(onClick = { actions.study(d.id) }, onLongClick = { actions.options(d.id) }),
         ) {
             val large = maxWidth >= 440.dp
             Row(Modifier.fillMaxWidth().padding(vertical = if (large) 30.dp else 22.dp)) {
-                listOf(Triple(d.due, Due, "DUE"), Triple(d.fresh, Fresh, "NEW"), Triple(d.learn, Learn, "LEARN")).forEach { (n, color, label) ->
+                listOf(
+                    Triple(d.due, Due, "DUE"),
+                    Triple(d.fresh, Fresh, "NEW"),
+                    Triple(d.learn, Learn, "LEARN"),
+                ).forEach { (n, color, label) ->
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Type(n.toString(), if (large) 46 else if (n >= 1000) 26 else 36, color, weight = FontWeight.Medium, tracking = -1f)
+                        Type(
+                            n.toString(),
+                            if (large) {
+                                46
+                            } else if (n >= 1000) {
+                                26
+                            } else {
+                                36
+                            },
+                            color,
+                            weight = FontWeight.Medium,
+                            tracking = -1f,
+                        )
                         Type(label, 10, Dim, Modifier.padding(top = 5.dp), weight = FontWeight.SemiBold, tracking = 1.4f)
                     }
                 }

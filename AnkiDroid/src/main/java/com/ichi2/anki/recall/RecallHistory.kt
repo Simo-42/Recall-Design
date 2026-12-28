@@ -39,28 +39,30 @@ internal fun Collection.recallHistory(): RecallHistory {
     var duration = 0L
     val current = ((TimeManager.time.intTimeMS() - midnight) / 3600000L).toInt().coerceIn(0, hours.lastIndex)
     // Local SQL time buckets avoid loading the entire revlog into memory.
-    db.query(
-        "SELECT strftime('%Y-%m-%d',id/1000,'unixepoch','localtime',?), count(*) " +
-            "FROM revlog WHERE ease > 0 AND id < ? GROUP BY 1",
-        "-${start.hour} hours",
-        midnight,
-    ).use { cursor ->
-        while (cursor.moveToNext()) {
-            val value = cursor.getString(0) ?: continue
-            days[LocalDate.parse(value)] = cursor.getInt(1)
+    db
+        .query(
+            "SELECT strftime('%Y-%m-%d',id/1000,'unixepoch','localtime',?), count(*) " +
+                "FROM revlog WHERE ease > 0 AND id < ? GROUP BY 1",
+            "-${start.hour} hours",
+            midnight,
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val value = cursor.getString(0) ?: continue
+                days[LocalDate.parse(value)] = cursor.getInt(1)
+            }
         }
-    }
-    db.query(
-        "SELECT id, time FROM revlog WHERE ease > 0 AND id >= ? AND id < ?",
-        midnight,
-        cutoff.toInstant().toEpochMilli(),
-    ).use { cursor ->
-        while (cursor.moveToNext()) {
-            val i = ((cursor.getLong(0) - midnight) / 3600000L).toInt().coerceIn(0, current)
-            hours[i]++
-            duration += cursor.getLong(1)
+    db
+        .query(
+            "SELECT id, time FROM revlog WHERE ease > 0 AND id >= ? AND id < ?",
+            midnight,
+            cutoff.toInstant().toEpochMilli(),
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val i = ((cursor.getLong(0) - midnight) / 3600000L).toInt().coerceIn(0, current)
+                hours[i]++
+                duration += cursor.getLong(1)
+            }
         }
-    }
     val first = hours.indexOfFirst { it != 0 }
     if (first < 0) return RecallHistory(today, days, emptyList(), 0, 0)
     val visible = hours.slice(first..current)

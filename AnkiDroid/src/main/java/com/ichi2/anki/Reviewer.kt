@@ -4,10 +4,6 @@
 
 package com.ichi2.anki
 
-import com.ichi2.anki.recall.ReviewInfo
-import com.ichi2.anki.recall.installRecallHeader
-import com.ichi2.anki.recall.styleIntervals
-
 import android.Manifest
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
@@ -111,6 +107,9 @@ import com.ichi2.anki.multimedia.audio.AudioRecordingController.RecordingState
 import com.ichi2.anki.observability.undoableOp
 import com.ichi2.anki.pages.PostRequestUri
 import com.ichi2.anki.pages.toIntent
+import com.ichi2.anki.recall.ReviewInfo
+import com.ichi2.anki.recall.installRecallHeader
+import com.ichi2.anki.recall.styleIntervals
 import com.ichi2.anki.reviewer.ActionButtons
 import com.ichi2.anki.reviewer.AnswerButtons.Companion.getBackgroundColors
 import com.ichi2.anki.reviewer.AnswerButtons.Companion.getTextColors
@@ -737,7 +736,9 @@ open class Reviewer :
         super.onCollectionLoaded(col)
         if (recallEnabled && fullscreenMode == FullScreenMode.BUTTONS_AND_MENU) {
             installRecallHeader(
-                toolbar, recallInfo, back = { onBackPressedDispatcher.onBackPressed() },
+                toolbar,
+                recallInfo,
+                back = { onBackPressedDispatcher.onBackPressed() },
                 edit = { if (currentCard != null) editCard() },
             )
         }
@@ -1574,11 +1575,14 @@ open class Reviewer :
         if (recallEnabled) {
             val left = counts.new + counts.lrn + counts.rev
             recallInitial = maxOf(recallInitial, left, 1)
-            recallInfo.value = ReviewInfo(
-                currentCard?.let { getColUnsafe.decks.name(it.did) }.orEmpty(),
-                counts.new, counts.lrn, revCount.toString(),
-                1f - left.toFloat() / recallInitial,
-            )
+            recallInfo.value =
+                ReviewInfo(
+                    currentCard?.let { getColUnsafe.decks.name(it.did) }.orEmpty(),
+                    counts.new,
+                    counts.lrn,
+                    revCount.toString(),
+                    1f - left.toFloat() / recallInitial,
+                )
         }
     }
 

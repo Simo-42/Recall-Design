@@ -1581,7 +1581,8 @@ abstract class AbstractFlashcardViewer :
             card.loadDataWithBaseURL(
                 PostRequestBridge.BASE_URL,
                 if (this is Reviewer && packageName.endsWith(".recall")) {
-                    com.ichi2.anki.recall.recallDocument(content)
+                    com.ichi2.anki.recall
+                        .recallDocument(content)
                 } else {
                     content
                 },

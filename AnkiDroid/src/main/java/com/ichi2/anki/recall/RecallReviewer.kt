@@ -2,9 +2,9 @@
 package com.ichi2.anki.recall
 
 import android.app.Activity
+import android.content.res.ColorStateList
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.RippleDrawable
-import android.content.res.ColorStateList
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -14,7 +14,17 @@ import android.widget.TextView
 import androidx.appcompat.widget.Toolbar
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -39,7 +49,11 @@ internal data class ReviewInfo(
 )
 
 @Composable
-internal fun RecallHeader(data: ReviewInfo, back: () -> Unit, edit: () -> Unit) {
+internal fun RecallHeader(
+    data: ReviewInfo,
+    back: () -> Unit,
+    edit: () -> Unit,
+) {
     val progress by animateFloatAsState(data.progress, label = "Review progress")
     Column(Modifier.fillMaxWidth().background(Paper)) {
         Box(Modifier.fillMaxWidth().height(3.dp).background(Line)) {
@@ -50,7 +64,11 @@ internal fun RecallHeader(data: ReviewInfo, back: () -> Unit, edit: () -> Unit) 
             Row(Modifier.fillMaxWidth().heightIn(min = 53.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(Mark.Back, "Back", action = back)
                 Type(data.deck, if (wide) 14 else 12, Dim, Modifier.weight(1f).padding(end = 6.dp), lines = 2)
-                listOf(Triple(data.fresh.toString(), Fresh, "new"), Triple(data.learn.toString(), Learn, "learn"), Triple(data.due, Due, "due")).forEach { (n, color, label) ->
+                listOf(
+                    Triple(data.fresh.toString(), Fresh, "new"),
+                    Triple(data.learn.toString(), Learn, "learn"),
+                    Triple(data.due, Due, "due"),
+                ).forEach { (n, color, label) ->
                     Row(
                         Modifier.padding(horizontal = if (wide) 6.dp else 3.dp).semantics(mergeDescendants = true) {
                             contentDescription = "$n $label"
@@ -84,10 +102,13 @@ internal fun Activity.installRecallHeader(
     toolbar.overflowIcon?.mutate()?.setTint(DIM)
     val params = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     params.marginEnd = (48 * resources.displayMetrics.density).toInt()
-    parent.addView(ComposeView(this).apply {
-        id = R.id.recall_review
-        setContent { RecallHeader(data.value, back, edit) }
-    }, params)
+    parent.addView(
+        ComposeView(this).apply {
+            id = R.id.recall_review
+            setContent { RecallHeader(data.value, back, edit) }
+        },
+        params,
+    )
     findViewById<View>(R.id.top_bar).visibility = View.GONE
     findViewById<View>(R.id.answer_options_layout).setBackgroundColor(PAPER)
     val reveal = findViewById<FrameLayout>(R.id.flashcard_layout_flip)
@@ -100,9 +121,12 @@ internal fun Activity.installRecallHeader(
     }
 }
 
-private fun recallRipple() = RippleDrawable(
-    ColorStateList.valueOf(0x24eceae2), ColorDrawable(PAPER), null,
-)
+private fun recallRipple() =
+    RippleDrawable(
+        ColorStateList.valueOf(0x24eceae2),
+        ColorDrawable(PAPER),
+        null,
+    )
 
 // These are the existing grading controls: keep the original listeners, debounce,
 // automatic answer logic, keyboard bindings and Android accessibility names.
