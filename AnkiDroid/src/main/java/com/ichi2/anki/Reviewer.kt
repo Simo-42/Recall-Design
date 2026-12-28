@@ -4,6 +4,10 @@
 
 package com.ichi2.anki
 
+import com.ichi2.anki.recall.ReviewInfo
+import com.ichi2.anki.recall.installRecallHeader
+import com.ichi2.anki.recall.styleIntervals
+
 import android.Manifest
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
@@ -164,6 +168,10 @@ open class Reviewer :
     ReviewerUi,
     BindingProcessor<ReviewerBinding, ViewerCommand> {
     private var queueState: CurrentQueueState? = null
+    private val recallInfo = androidx.compose.runtime.mutableStateOf(ReviewInfo())
+    private var recallInitial = 0
+    private var restoreRecallAnswer: Long? = null
+    private val recallEnabled get() = packageName.endsWith(".recall")
     private val customSchedulingKey = TimeManager.time.intTimeMS().toString()
     private var hasDrawerSwipeConflicts = false
     private var showWhiteboard = true
@@ -263,6 +271,10 @@ open class Reviewer :
             // avoid showing "AnkiDroid"
             supportActionBar?.title = ""
         }
+        if (recallEnabled) {
+            recallInitial = savedInstanceState?.getInt("recall.initial") ?: 0
+            restoreRecallAnswer = savedInstanceState?.getLongOrNull("recall.answer")
+        }
         startLoadingCollection()
         registerOnForgetHandler { listOf(currentCardId!!) }
         previousCardId = savedInstanceState?.getLongOrNull(STATE_PREVIOUS_CARD_ID)
@@ -287,6 +299,10 @@ open class Reviewer :
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         previousCardId?.let { outState.putLong(STATE_PREVIOUS_CARD_ID, it) }
+        if (recallEnabled) {
+            outState.putInt("recall.initial", recallInitial)
+            if (isDisplayingAnswer) currentCardId?.let { outState.putLong("recall.answer", it) }
+        }
     }
 
     protected val flagToDisplay: Flag
@@ -719,6 +735,12 @@ open class Reviewer :
 
     override fun onCollectionLoaded(col: Collection) {
         super.onCollectionLoaded(col)
+        if (recallEnabled && fullscreenMode == FullScreenMode.BUTTONS_AND_MENU) {
+            installRecallHeader(
+                toolbar, recallInfo, back = { onBackPressedDispatcher.onBackPressed() },
+                edit = { if (currentCard != null) editCard() },
+            )
+        }
         if (Intent.ACTION_VIEW == intent.action) {
             Timber.d("onCreate() :: received Intent with action = %s", intent.action)
             selectDeckFromExtra()
@@ -1383,6 +1405,11 @@ open class Reviewer :
         increaseHorizontalPaddingOfOverflowMenuIcons(menu)
         tintOverflowMenuIcons(menu, skipIf = { isFlagItem(it) })
 
+        if (recallEnabled && fullscreenMode == FullScreenMode.BUTTONS_AND_MENU) {
+            for (i in 0 until menu.size()) {
+                menu.getItem(i).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+            }
+        }
         return super.onCreateOptionsMenu(menu)
     }
 
@@ -1453,15 +1480,18 @@ open class Reviewer :
         easeButton4!!.setVisibility(View.VISIBLE)
         easeButton3!!.requestFocus()
 
+        if (recallEnabled) styleIntervals(false)
         // Show next review time
         if (shouldShowNextReviewTime()) {
             val state = queueState!!
             launchCatchingTask {
                 val labels = withCol { sched.describeNextStates(state.states) }
+                if (recallEnabled && (state !== queueState || !isDisplayingAnswer)) return@launchCatchingTask
                 easeButton1!!.nextTime = labels[0]
                 easeButton2!!.nextTime = labels[1]
                 easeButton3!!.nextTime = labels[2]
                 easeButton4!!.nextTime = labels[3]
+                if (recallEnabled) styleIntervals(true)
             }
         }
     }
@@ -1541,6 +1571,15 @@ open class Reviewer :
         textBarNew.text = newCount
         textBarLearn.text = lrnCount
         textBarReview.text = revCount
+        if (recallEnabled) {
+            val left = counts.new + counts.lrn + counts.rev
+            recallInitial = maxOf(recallInitial, left, 1)
+            recallInfo.value = ReviewInfo(
+                currentCard?.let { getColUnsafe.decks.name(it.did) }.orEmpty(),
+                counts.new, counts.lrn, revCount.toString(),
+                1f - left.toFloat() / recallInitial,
+            )
+        }
     }
 
     override fun fillFlashcard() {
@@ -1637,6 +1676,9 @@ open class Reviewer :
         answerTimer.setupForCard(getColUnsafe, currentCard!!)
         delayedHide(100)
         super.displayCardQuestion()
+        val restore = restoreRecallAnswer
+        restoreRecallAnswer = null
+        if (restore != null && currentCardId == restore) displayCardAnswer()
     }
 
     @VisibleForTesting

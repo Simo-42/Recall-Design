@@ -12,6 +12,15 @@
 
 package com.ichi2.anki
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ComposeView
+import com.ichi2.anki.recall.Destination as RecallDestination
+import com.ichi2.anki.recall.LedgerActions
+import com.ichi2.anki.recall.RecallHistory
+import com.ichi2.anki.recall.RecallHome
+import com.ichi2.anki.recall.ledgerDeck
+import com.ichi2.anki.recall.recallHistory
+
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -708,6 +717,7 @@ open class DeckPicker :
 
         observeProgress(viewModel) { progress -> progressMessage(progress) }
         setupFlows()
+        if (packageName.endsWith(".recall")) setupRecall()
     }
 
     override fun setupBackPressedCallbacks() {
@@ -839,6 +849,76 @@ open class DeckPicker :
         }
     }
 
+    private val recallRows = mutableStateOf<List<com.ichi2.anki.recall.LedgerDeck>>(emptyList())
+    private val recallTotals = mutableStateOf(listOf(0, 0, 0))
+    private val recallData = mutableStateOf<RecallHistory?>(null)
+    private var historyRefresh: Job? = null
+
+    private fun setupRecall() {
+        val content = binding.toolbarContainer.parent as View
+        val dashboard = ComposeView(this).apply { id = R.id.recall_home }
+        val back = object : androidx.activity.OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() {
+                isEnabled = false
+                content.visibility = View.INVISIBLE
+                dashboard.visibility = View.VISIBLE
+                disableDrawerSwipe()
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, back)
+        val actions = LedgerActions(
+            study = { onDeckClick(it, DeckSelectionType.SKIP_STUDY_OPTIONS) },
+            expand = { viewModel.toggleDeckExpand(it) },
+            options = { viewModel.requestContextMenu(it) },
+            search = { viewModel.updateDeckFilter(it) },
+            navigate = { target ->
+                when (target) {
+                    RecallDestination.Decks -> Unit
+                    RecallDestination.Add -> viewModel.addNote(null, true)
+                    RecallDestination.Browse -> openCardBrowser()
+                    RecallDestination.Stats -> openStatistics()
+                    RecallDestination.New -> showCreateDeckDialog()
+                    RecallDestination.Import -> showImportDialog()
+                    RecallDestination.Sync -> sync()
+                    RecallDestination.Settings -> openSettings()
+                    RecallDestination.Classic -> {
+                        dashboard.visibility = View.GONE
+                        content.visibility = View.VISIBLE
+                        back.isEnabled = true
+                        enableDrawerSwipe()
+                    }
+                }
+            },
+        )
+        dashboard.setContent {
+            RecallHome(recallRows.value, recallTotals.value, recallData.value, viewModel.deckSearchQuery, actions)
+        }
+        content.visibility = View.INVISIBLE
+        disableDrawerSwipe()
+        binding.rootLayout.addView(dashboard, -1, -1)
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+    }
+
+    private fun refreshRecall() {
+        val roots = viewModel.dueTree?.children ?: return
+        recallTotals.value = listOf(roots.sumOf { it.revCount }, roots.sumOf { it.newCount }, roots.sumOf { it.lrnCount })
+        historyRefresh?.cancel()
+        historyRefresh = lifecycleScope.launch {
+            try {
+                recallData.value = CollectionManager.withOpenColOrNull { recallHistory() }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // A failed summary must never block study or a collection swap.
+                Timber.w(error, "Could not read review history")
+                recallData.value = null
+            }
+        }
+    }
+
     @Suppress("UNUSED_PARAMETER")
     private fun setupFlows() {
         fun onDeckDeleted(result: DeckDeletionResult) {
@@ -966,6 +1046,10 @@ open class DeckPicker :
         }
 
         fun onDeckListChanged(deckList: FlattenedDeckList) {
+            if (packageName.endsWith(".recall")) {
+                recallRows.value = deckList.data.map { it.ledgerDeck() }
+                if (recallData.value == null) refreshRecall()
+            }
             // Filtering must not recreate the study options fragment: its menu invalidation closes search.
             deckListAdapter.submit(
                 data = deckList.data,
@@ -988,6 +1072,7 @@ open class DeckPicker :
         }
 
         fun onDecksReloaded(focusedDeckChanged: Boolean) {
+            if (packageName.endsWith(".recall")) refreshRecall()
             hideProgressBar()
             // TODO: Refresh deck metadata in the reminder pane
             // A changed selection already refreshes the panel via onFocusedDeckChanged.

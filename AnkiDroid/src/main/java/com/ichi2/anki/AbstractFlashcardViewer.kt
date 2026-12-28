@@ -1580,7 +1580,11 @@ abstract class AbstractFlashcardViewer :
             card.settings.mediaPlaybackRequiresUserGesture = currentCard?.autoplay(getColUnsafe) != true
             card.loadDataWithBaseURL(
                 PostRequestBridge.BASE_URL,
-                content,
+                if (this is Reviewer && packageName.endsWith(".recall")) {
+                    com.ichi2.anki.recall.recallDocument(content)
+                } else {
+                    content
+                },
                 "text/html",
                 null,
                 null,

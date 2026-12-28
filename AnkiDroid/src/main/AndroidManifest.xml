@@ -242,7 +242,7 @@
             android:name="com.ichi2.anki.DeckPicker"
             android:theme="@style/Theme.AnkiDroid.Launcher"
             android:exported="false"
-            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout"
             />
         <activity
             android:name="com.ichi2.anki.StudyOptionsActivity"
@@ -320,7 +320,7 @@
             android:name="com.ichi2.anki.Reviewer"
             android:exported="true"
             android:theme="@style/Theme.AnkiDroid.Launcher"
-            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout"
             android:windowSoftInputMode="adjustResize"
             android:parentActivityName=".DeckPicker">
             <intent-filter>
