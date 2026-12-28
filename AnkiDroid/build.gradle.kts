@@ -200,7 +200,12 @@ android {
         named("debug") {
             versionNameSuffix = "-debug"
             isDebuggable = true
-            applicationIdSuffix = ".debug"
+            if (project.hasProperty("recall")) {
+                applicationIdSuffix = ".debug.recall"
+                resValue("string", "app_name", "Recall Design Dev")
+            } else {
+                applicationIdSuffix = ".debug"
+            }
             splits.abi.isUniversalApk = true // Build universal APK for debug always
             // Check Crash Reports page on developer wiki for info on ACRA testing
             // buildConfigField "String", "ACRA_URL", '"https://918f7f55-f238-436c-b34f-c8b5f1331fe5-bluemix.cloudant.com/acra-ankidroid/_design/acra-storage/_update/report"'

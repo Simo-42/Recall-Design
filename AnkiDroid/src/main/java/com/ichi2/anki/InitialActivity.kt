@@ -334,6 +334,11 @@ fun selectStoragePermissions(context: Context): StoragePermissionSet {
     // `false`: the collection is app-private, so it can be accessed without storage permissions
     // `null`: no collection path is set
     val currentFolderIsLegacy = isLegacyStorage(context, setCollectionPath = false)
+    // An independent installation must never adopt the official app's shared
+    // collection on first launch. Respect an explicitly configured path later.
+    if (context.packageName.endsWith(".recall") && currentFolderIsLegacy == null) {
+        return StoragePermissionSet.APP_PRIVATE
+    }
     if (currentFolderIsLegacy == false) {
         return StoragePermissionSet.APP_PRIVATE
     }

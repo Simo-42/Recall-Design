@@ -1,3 +1,37 @@
+# Recall Design
+
+[Android builds](https://github.com/Simo-42/Recall-Design/actions/workflows/recall.yml) · [Design reference](https://www.anki.design/) · [Attribution and licenses](RECALL-NOTICES.md)
+
+An independent, dark Android adaptation of Anki Design for foldable screens. Built on AnkiDroid 2.26.0alpha20. The home screen, study history and review header use Kotlin and Jetpack Compose. The reviewer keeps the AnkiDroid WebView, accessibility controls, scheduler and sync code. The upstream project and this fork have separate maintainers.
+
+## Install on an ARM64 Android device
+
+1. While signed in to GitHub, open **Android builds** and choose a successful run. Under **Artifacts**, download **Recall-Design-arm64**.
+2. Extract the archive. Install **Recall-Design-arm64.apk**. The app ID is `com.ichi2.anki.recall`, separate from AnkiDroid. New collections use app-private storage.
+3. For a first test, import a copy of a small deck. Keep the two installations on separate collection directories. Back up or sync your usual collection before testing with real data. When connecting an empty installation to an existing AnkiWeb collection, download the existing collection to the device.
+4. Preview builds use a temporary signing key on each run. **Export or sync your changes before uninstalling a preview.** Android can erase private app data on uninstall. For updates without reinstalling, build locally with your own persistent signing key.
+
+## Fold controls
+
+- At 600 dp of usable width and above, the sidebar stays visible. On the cover screen, open the menu at the top left. The deck list, graph and sidebar scroll independently.
+- Tap a deck to study. Tap its chevron to expand a group. Long-press for deck options. Use **More** to reach the original AnkiDroid controls, then Back to return.
+- Tap an hour or date to inspect activity. The review calendar shows 53 weeks and scrolls to the latest week.
+- The reviewer shows the next intervals when enabled in AnkiDroid. The four native targets remain in the usual order. Card styling applies at render time and does not edit synced note types.
+
+## Develop
+
+Use Java 21 and an Android SDK as described by AnkiDroid. For a local debug install run `./gradlew :AnkiDroid:installPlayDebug -Precall`. The unmodified debug ID remains available for upstream tests. The release workflow supplies `-PcustomSuffix=recall` and `-PcustomName="Recall Design"`. Set a private keystore through the existing signing environment variables for a personal release.
+
+Run the dedicated screen checks with `./gradlew :AnkiDroid:recordRoborazziPlayDebug -Pscreenshot -Ptheme=dark --tests '*RecallFoldTest*'`. Fixtures in the test source set contain synthetic data only. Review screenshots and test results are attached to the workflow as **Recall-Fold-screens**.
+
+## Scope of this preview
+
+The visual reference is the dark deck list and reviewer on anki.design. Text rendering uses the Android system font stack and the bundled Architects Daughter typeface. Touch targets and spacing adapt to the available window. Advanced settings, editor, browser, detailed statistics, setup, dialogs and other secondary screens retain the upstream interface. Custom card CSS may override some styles. The simulated sizes do not exercise a physical hinge.
+
+---
+
+## Upstream AnkiDroid documentation
+
 <p align="center">
 <img alt="" src="docs/graphics/logos/banner_readme.png"/>
 </p>

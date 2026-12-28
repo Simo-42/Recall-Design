@@ -96,8 +96,9 @@ internal fun RecallHome(
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Paper).safeDrawingPadding()) {
         val spread = maxWidth >= 600.dp
-        val side = (maxWidth * .246f).coerceIn(178.dp, 264.dp)
-        val compact = maxHeight < 740.dp
+        val side = (maxWidth * .225f).coerceIn(178.dp, 264.dp)
+        val compact = maxHeight < 790.dp
+        val gutter = if (spread) (maxWidth * .063f).coerceIn(24.dp, 78.dp) else 16.dp
         LaunchedEffect(spread) { if (spread) drawer = false }
         Row(Modifier.fillMaxSize()) {
             if (spread) {
@@ -129,8 +130,8 @@ internal fun RecallHome(
                     state = list,
                     modifier = Modifier.widthIn(max = 784.dp).fillMaxHeight().fillMaxWidth(),
                     contentPadding = PaddingValues(
-                        horizontal = if (spread) 30.dp else 16.dp,
-                        vertical = if (spread && !compact) 38.dp else 20.dp,
+                        horizontal = gutter,
+                        vertical = if (spread && !compact) 32.dp else 18.dp,
                     ),
                 ) {
                     if (decks.isEmpty()) {
@@ -146,7 +147,7 @@ internal fun RecallHome(
                         }
                     }
                     items(decks, key = { it.id }) { d ->
-                        if (d == hero) SingleDeck(d, actions) else DeckRow(d, actions)
+                        if (d == hero) SingleDeck(d, actions) else DeckRow(d, actions, dense = spread)
                     }
                     if (history != null && query.isEmpty()) {
                         item(key = "practice") {
@@ -249,7 +250,7 @@ private fun Sidebar(
                 Row(
                     Modifier.fillMaxWidth().clip(corner).background(if (active) Ink.copy(alpha = .035f) else Paper)
                         .clickable(role = Role.Button) { go(dest) }
-                        .heightIn(min = if (compact) 40.dp else 46.dp).padding(horizontal = 10.dp),
+                        .heightIn(min = if (compact) 40.dp else 44.dp).padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(11.dp),
                 ) {
@@ -263,11 +264,11 @@ private fun Sidebar(
 }
 
 @Composable
-private fun DeckRow(deck: LedgerDeck, actions: LedgerActions) {
+private fun DeckRow(deck: LedgerDeck, actions: LedgerActions, dense: Boolean) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
             .combinedClickable(onClick = { actions.study(deck.id) }, onLongClick = { actions.options(deck.id) })
-            .heightIn(min = 45.dp).padding(start = (deck.depth.coerceIn(0, 3) * 16).dp),
+            .heightIn(min = if (dense) 33.dp else 48.dp).padding(start = (deck.depth.coerceIn(0, 3) * 16).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (deck.expandable) {
@@ -277,9 +278,9 @@ private fun DeckRow(deck: LedgerDeck, actions: LedgerActions) {
         } else {
             Spacer(Modifier.width(if (deck.depth == 0) 12.dp else 40.dp))
         }
-        Type(deck.name, 15, if (deck.depth == 0) Ink else Dim, Modifier.weight(1f).padding(end = 4.dp), lines = 2)
+        Type(deck.name, if (dense) 14 else 15, if (deck.depth == 0) Ink else Dim, Modifier.weight(1f).padding(end = 4.dp), lines = 2)
         listOf(deck.fresh to Fresh, deck.learn to Learn, deck.due to Due).forEach { (count, color) ->
-            Box(Modifier.widthIn(min = 34.dp).padding(horizontal = 3.dp), contentAlignment = Alignment.CenterEnd) {
+            Box(Modifier.widthIn(min = if (dense) 38.dp else 34.dp).padding(horizontal = 3.dp), contentAlignment = Alignment.CenterEnd) {
                 Type(count.toString(), 13, if (count > 0) color else Faint)
             }
         }
@@ -295,19 +296,19 @@ private fun SingleDeck(d: LedgerDeck, actions: LedgerActions) {
                     actions.expand(d.id)
                 }
             }
-            Type(d.name, 21, Ink, Modifier.weight(1f), serif = true, lines = 2)
+            Type(d.name, 21, Ink, Modifier.weight(1f).clickable { actions.study(d.id) }.padding(vertical = 10.dp), serif = true, lines = 2)
             IconAction(Mark.Settings, "Deck options") { actions.options(d.id) }
         }
-        val shape = RoundedCornerShape(14.dp)
+        val shape = RoundedCornerShape(16.dp)
         BoxWithConstraints(
             Modifier.fillMaxWidth().clip(shape).background(Panel).border(1.dp, Line, shape)
                 .combinedClickable(onClick = { actions.study(d.id) }, onLongClick = { actions.options(d.id) }),
         ) {
             val large = maxWidth >= 440.dp
-            Row(Modifier.fillMaxWidth().padding(vertical = if (large) 40.dp else 28.dp)) {
+            Row(Modifier.fillMaxWidth().padding(vertical = if (large) 30.dp else 22.dp)) {
                 listOf(Triple(d.due, Due, "DUE"), Triple(d.fresh, Fresh, "NEW"), Triple(d.learn, Learn, "LEARN")).forEach { (n, color, label) ->
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Type(n.toString(), if (large) 42 else if (n >= 1000) 26 else 34, color, weight = FontWeight.Medium, tracking = -1f)
+                        Type(n.toString(), if (large) 46 else if (n >= 1000) 26 else 36, color, weight = FontWeight.Medium, tracking = -1f)
                         Type(label, 10, Dim, Modifier.padding(top = 5.dp), weight = FontWeight.SemiBold, tracking = 1.4f)
                     }
                 }

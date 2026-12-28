@@ -301,7 +301,7 @@ open class Reviewer :
         previousCardId?.let { outState.putLong(STATE_PREVIOUS_CARD_ID, it) }
         if (recallEnabled) {
             outState.putInt("recall.initial", recallInitial)
-            if (isDisplayingAnswer) currentCardId?.let { outState.putLong("recall.answer", it) }
+            if (isDisplayingAnswer) currentCard?.id?.let { outState.putLong("recall.answer", it) }
         }
     }
 
@@ -1678,7 +1678,7 @@ open class Reviewer :
         super.displayCardQuestion()
         val restore = restoreRecallAnswer
         restoreRecallAnswer = null
-        if (restore != null && currentCardId == restore) displayCardAnswer()
+        if (restore != null && currentCard?.id == restore) displayCardAnswer()
     }
 
     @VisibleForTesting

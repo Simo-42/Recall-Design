@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: recall-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   apk:
@@ -56,4 +56,36 @@ jobs:
           path: dist/
           compression-level: 0
           if-no-files-found: error
+          retention-days: 30
+  fold:
+    if: github.repository == 'Simo-42/Recall-Design'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: jetbrains
+          java-version: '21'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      - name: Verify cover, passport, portrait and live resize
+        run: |
+          ./gradlew :AnkiDroid:robolectricSdkDownload --max-workers=3
+          ./gradlew :AnkiDroid:recordRoborazziPlayDebug -Pscreenshot -Ptheme=dark --tests '*RecallFoldTest*' --max-workers=3 --console=plain
+          test "$(find AnkiDroid/build/outputs/roborazzi/RecallFoldTest -name '*.png' | wc -l)" -ge 5
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: Recall-Fold-screens
+          path: |
+            AnkiDroid/build/outputs/roborazzi/RecallFoldTest/
+            AnkiDroid/build/test-results/testPlayDebugUnitTest/*RecallFoldTest*.xml
+          if-no-files-found: warn
           retention-days: 30

@@ -16,7 +16,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -25,8 +27,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.R
 
-private const val PAPER = 0xff0b0c0f.toInt()
-private const val DIM = 0xff9b978a.toInt()
+private val PAPER = 0xff0b0c0f.toInt()
+private val DIM = 0xff9b978a.toInt()
 
 internal data class ReviewInfo(
     val deck: String = "",
