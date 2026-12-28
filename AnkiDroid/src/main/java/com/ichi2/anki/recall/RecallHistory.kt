@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package com.ichi2.anki.recall
 
+import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.libanki.Collection
 import java.time.Instant
 import java.time.LocalDate
@@ -36,7 +37,7 @@ internal fun Collection.recallHistory(): RecallHistory {
     val hours = IntArray(26)
     val midnight = start.toInstant().toEpochMilli()
     var duration = 0L
-    val current = ((System.currentTimeMillis() - midnight) / 3600000L).toInt().coerceIn(0, hours.lastIndex)
+    val current = ((TimeManager.time.intTimeMS() - midnight) / 3600000L).toInt().coerceIn(0, hours.lastIndex)
     // Local SQL time buckets avoid loading the entire revlog into memory.
     db.query(
         "SELECT strftime('%Y-%m-%d',id/1000,'unixepoch','localtime',?), count(*) " +
