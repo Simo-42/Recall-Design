@@ -83,7 +83,12 @@ private fun Today(
         val tight = maxWidth < 390.dp
         val w = if (tight) 16.dp else 24.dp
         val unit = if (tight) 9 else 10
-        val number = if (tight) 24 else if (compact) 26 else 30
+        val number =
+            when {
+                tight -> 24
+                compact -> 26
+                else -> 30
+            }
         val fit = (maxWidth - w * 2) / data.hours.size
         val barHeight = if (compact) 46f else 54f
         Column(Modifier.padding(horizontal = w, vertical = if (compact) 12.dp else 17.dp)) {
