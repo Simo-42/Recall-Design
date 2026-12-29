@@ -42,8 +42,8 @@ internal val Ember = Color(0xffdc533d)
 @Composable
 internal fun Type(
     text: String,
-    size: Int = 14,
-    color: Color = Ink,
+    size: Int,
+    color: Color,
     modifier: Modifier = Modifier,
     weight: FontWeight = FontWeight.Normal,
     serif: Boolean = false,
@@ -71,7 +71,7 @@ internal fun Type(
 internal fun Wordmark() {
     val script = remember { FontFamily(Font(R.font.recall_architects)) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Type("anki", 20, weight = FontWeight.SemiBold, tracking = -.4f)
+        Type("anki", 20, Ink, weight = FontWeight.SemiBold, tracking = -.4f)
         Type(".", 20, Color(0xffc84431), weight = FontWeight.Bold)
         val angles = listOf(-3f, -1f, 1f, 3f, -2f, 0f)
         val heights = listOf(23, 24, 24, 23, 24, 23)

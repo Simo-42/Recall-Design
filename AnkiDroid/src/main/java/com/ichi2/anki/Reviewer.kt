@@ -61,6 +61,7 @@ import androidx.core.view.WindowInsetsCompat.Type.ime
 import androidx.core.view.WindowInsetsCompat.Type.navigationBars
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.forEach
 import androidx.core.view.isGone
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updateMargins
@@ -1407,9 +1408,7 @@ open class Reviewer :
         tintOverflowMenuIcons(menu, skipIf = { isFlagItem(it) })
 
         if (recallEnabled && fullscreenMode == FullScreenMode.BUTTONS_AND_MENU) {
-            for (i in 0 until menu.size()) {
-                menu.getItem(i).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
-            }
+            menu.forEach { it.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER) }
         }
         return super.onCreateOptionsMenu(menu)
     }

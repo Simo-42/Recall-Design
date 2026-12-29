@@ -93,9 +93,9 @@ private fun Today(
         val barHeight = if (compact) 46f else 54f
         Column(Modifier.padding(horizontal = w, vertical = if (compact) 12.dp else 17.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Type(data.hours.sum().toString(), number, serif = true)
+                Type(data.hours.sum().toString(), number, Ink, serif = true)
                 Type(" CARDS   ·   ", unit, Faint, weight = FontWeight.SemiBold, tracking = 1.25f)
-                Type(data.minutes.toString(), number, serif = true)
+                Type(data.minutes.toString(), number, Ink, serif = true)
                 Type(" MIN", unit, Faint, weight = FontWeight.SemiBold, tracking = 1.25f)
             }
             Row(

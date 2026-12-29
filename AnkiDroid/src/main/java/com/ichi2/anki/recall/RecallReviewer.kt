@@ -3,7 +3,6 @@ package com.ichi2.anki.recall
 
 import android.app.Activity
 import android.content.res.ColorStateList
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.View
@@ -35,6 +34,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toDrawable
 import com.ichi2.anki.R
 
 private val PAPER = 0xff0b0c0f.toInt()
@@ -124,7 +124,7 @@ internal fun Activity.installRecallHeader(
 private fun recallRipple() =
     RippleDrawable(
         ColorStateList.valueOf(0x24eceae2),
-        ColorDrawable(PAPER),
+        PAPER.toDrawable(),
         null,
     )
 
